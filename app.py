@@ -218,7 +218,7 @@ if buscar:
              display_text="Abrir na Shopee"
             )
         }
-                
+                )                      
 
                 arquivo = BytesIO()
                 with pd.ExcelWriter(
