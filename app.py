@@ -164,6 +164,7 @@ if buscar:
                     "comissao_percentual",
                     ascending=False
                 )
+                st.session_state["produtos_radar"] = df.copy()
 
                 st.success(
                     f"{len(df)} produtos encontrados!"
