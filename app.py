@@ -249,3 +249,120 @@ if buscar:
 
         except Exception as erro:
             st.error(f"Não foi possível consultar a Shopee: {erro}")
+        
+# =====================================
+# CRIADOR DE VÍDEOS PARA SHOPEE
+# =====================================
+
+import imageio.v2 as imageio
+import tempfile
+import os
+import textwrap
+from PIL import Image, ImageDraw, ImageFont
+from io import BytesIO
+
+st.divider()
+st.header("🎬 Criar vídeo para Shopee")
+
+produtos = st.session_state.get("produtos_radar")
+
+if produtos is None or produtos.empty:
+    st.info("Faça uma busca no Radar para carregar os produtos.")
+else:
+    nomes = produtos["productName"].fillna("Produto").tolist()
+    escolha = st.selectbox("Escolha o produto", nomes)
+
+    if st.button("🎬 Gerar vídeo"):
+        produto = produtos[
+            produtos["productName"] == escolha
+        ].iloc[0]
+
+        try:
+            resposta = requests.get(
+                produto["imageUrl"], timeout=30
+            )
+            resposta.raise_for_status()
+
+            foto = Image.open(
+                BytesIO(resposta.content)
+            ).convert("RGB")
+
+            largura, altura = 540, 960
+            foto.thumbnail((420, 480))
+
+            fundo = Image.new(
+                "RGB", (largura, altura), "#fff0f5"
+            )
+
+            x = (largura - foto.width) // 2
+            y = 250 + (480 - foto.height) // 2
+            fundo.paste(foto, (x, y))
+
+            fonte = ImageFont.load_default()
+
+            cenas = [
+                "✨ OLHA ESSA OPORTUNIDADE!",
+                escolha[:55],
+                "🛍️ Confira na Shopee!"
+            ]
+
+            caminho = tempfile.mktemp(suffix=".mp4")
+
+            with imageio.get_writer(
+                caminho,
+                fps=12,
+                codec="libx264",
+                quality=7
+            ) as video:
+
+                for cena in cenas:
+                    for quadro in range(60):
+                        tela = fundo.copy()
+                        desenho = ImageDraw.Draw(tela)
+
+                        desenho.text(
+                            (35, 100),
+                            cena,
+                            fill="#a00055",
+                            font=fonte
+                        )
+
+                        desenho.text(
+                            (35, 820),
+                            "Veja o produto no link!",
+                            fill="#a00055",
+                            font=fonte
+                        )
+
+                        video.append_data(
+                            __import__("numpy").array(tela)
+                        )
+
+            with open(caminho, "rb") as arquivo:
+                video_bytes = arquivo.read()
+
+            os.remove(caminho)
+
+            st.video(video_bytes)
+
+            st.download_button(
+                "⬇️ Baixar vídeo MP4",
+                data=video_bytes,
+                file_name="video_shopee.mp4",
+                mime="video/mp4"
+            )
+
+            legenda = (
+                "Confira essa oportunidade! 🛍️ "
+                "#shopee #oferta #achadinhos"
+            )[:150]
+
+            st.text_area(
+                "Legenda e hashtags (até 150 caracteres)",
+                legenda
+            )
+
+            st.success("Vídeo criado com sucesso!")
+
+        except Exception as erro:
+            st.error(f"Erro ao criar vídeo: {erro}")
