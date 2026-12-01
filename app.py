@@ -209,10 +209,20 @@ if buscar:
                 ]
 
                 st.dataframe(
-                    exibicao[colunas],
-                    use_container_width=True,
-                    hide_index=True
-                )
+    exibicao[colunas],
+    use_container_width=True,
+    hide_index=True,
+    column_config={
+        "offerLink": st.column_config.LinkColumn(
+            "Link do produto",
+            display_text="Abrir na Shopee"
+        )
+    }
+)
+                    
+                    
+    
+            
 
                 arquivo = BytesIO()
                 with pd.ExcelWriter(
